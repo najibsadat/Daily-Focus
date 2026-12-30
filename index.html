@@ -1,0 +1,1477 @@
+```html
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="theme-color" content="#3730A3" />
+  <meta name="color-scheme" content="light" />
+  <title>Daily Focus — Task, Points &amp; Accountability</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --bg: #F3F6FB;
+      --surface: rgba(255, 255, 255, 0.92);
+      --surface-solid: #FFFFFF;
+      --surface-subtle: #EEF2F7;
+      --navy: #1E2952;
+      --indigo: #4338CA;
+      --indigo-soft: #EEF2FF;
+      --teal: #0F766E;
+      --teal-soft: #F0FDFA;
+      --orange: #C2410C;
+      --orange-soft: #FFF7ED;
+      --violet: #6D28D9;
+      --violet-soft: #F5F3FF;
+      --emerald: #059669;
+      --emerald-soft: #ECFDF5;
+      --amber: #D97706;
+      --amber-soft: #FFFBEB;
+      --sky: #0284C7;
+      --sky-soft: #F0F9FF;
+      --crimson: #DC2626;
+      --crimson-soft: #FEF2F2;
+      --text: #1E242E;
+      --muted: #5B6778;
+      --border: rgba(30, 41, 82, 0.14);
+      --radius: 16px;
+      --radius-sm: 10px;
+      --shadow-md: 0 12px 30px rgba(18, 30, 54, 0.14);
+      --shadow-lg: 0 24px 56px rgba(15, 23, 42, 0.32);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Inter, sans-serif;
+      color: var(--text);
+      background: var(--bg);
+      min-height: 100vh;
+      padding: 16px 14px 68px;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    /* Full-viewport fixed SVG scenery layer behind UI */
+    #sceneLayer {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      transition: opacity 0.35s ease;
+    }
+    #sceneLayer svg { width: 100%; height: 100%; display: block; object-fit: cover; }
+
+    /* Snowfall animated overlay */
+    #snowLayer {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      pointer-events: none;
+      display: none;
+      overflow: hidden;
+    }
+    body[data-bg="snowfall"] #snowLayer { display: block; }
+    .flake {
+      position: absolute;
+      top: -12px;
+      color: #FFFFFF;
+      text-shadow: 0 0 6px rgba(15, 23, 42, 0.45);
+      animation: fall linear infinite;
+    }
+    @keyframes fall {
+      to { transform: translate3d(24px, 106vh, 0); }
+    }
+
+    .app {
+      max-width: 680px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      position: relative;
+      z-index: 1;
+    }
+
+    /* Header (z-index 500 keeps 3-dot dropdown cleanly above cards) */
+    .header {
+      background: linear-gradient(135deg, rgba(30, 41, 82, 0.94) 0%, rgba(55, 48, 163, 0.92) 58%, rgba(15, 118, 110, 0.92) 100%);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      color: #FFFFFF;
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      z-index: 500;
+    }
+    .header-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; flex-wrap: wrap; }
+    .brand h1 { font-size: 1.35rem; font-weight: 800; letter-spacing: -0.02em; color: #FFFFFF; }
+    .date-clock { display: flex; align-items: center; gap: 8px; margin-top: 6px; flex-wrap: wrap; font-size: 0.82rem; color: rgba(255, 255, 255, 0.94); }
+    .live-clock {
+      background: rgba(255, 255, 255, 0.22);
+      color: #FFFFFF;
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-weight: 700;
+      font-variant-numeric: tabular-nums;
+      letter-spacing: 0.02em;
+    }
+
+    .header-actions { display: flex; align-items: center; gap: 7px; position: relative; }
+
+    button { font-family: inherit; cursor: pointer; border: none; background: none; touch-action: manipulation; }
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 8px 12px; border-radius: var(--radius-sm); font-size: 0.82rem; font-weight: 700;
+      transition: transform 0.12s ease, background 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:active { transform: scale(0.97); }
+    .btn-glass { background: rgba(255, 255, 255, 0.18); color: #FFFFFF; border: 1px solid rgba(255, 255, 255, 0.3); }
+    .btn-glass:hover { background: rgba(255, 255, 255, 0.28); }
+    .btn-primary { background: linear-gradient(135deg, var(--indigo), var(--teal)); color: #FFFFFF; }
+    .btn-crimson { background: var(--crimson); color: #FFFFFF; }
+    .btn-outline { background: var(--surface-solid); color: var(--navy); border: 1px solid var(--border); }
+    .btn-sm { padding: 6px 10px; font-size: 0.76rem; border-radius: 8px; }
+
+    .sw-dot { width: 8px; height: 8px; border-radius: 50%; background: #34D399; display: none; }
+    .sw-dot.running { display: inline-block; animation: pulse 1s infinite; }
+    @keyframes pulse { 50% { opacity: 0.35; } }
+
+    /* 3-Dot Overflow Dropdown (solid white, z-index 900) */
+    .overflow-menu {
+      position: absolute;
+      top: calc(100% + 8px);
+      right: 0;
+      width: 228px;
+      background: #FFFFFF;
+      color: #1E2952;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      box-shadow: var(--shadow-lg);
+      padding: 6px;
+      display: none;
+      flex-direction: column;
+      gap: 2px;
+      z-index: 900;
+      touch-action: manipulation;
+    }
+    .overflow-menu.open { display: flex; }
+    .menu-item {
+      width: 100%;
+      text-align: left;
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 0.85rem;
+      font-weight: 650;
+      color: #1E2952;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .menu-item:hover { background: var(--indigo-soft); }
+    .menu-item.danger { color: var(--crimson); }
+    .menu-item.danger:hover { background: var(--crimson-soft); }
+    .menu-tag { font-size: 0.7rem; color: var(--muted); font-weight: 700; }
+
+    .progress-wrap { margin-top: 12px; }
+    .progress-meta { display: flex; justify-content: space-between; font-size: 0.76rem; font-weight: 700; margin-bottom: 6px; }
+    .progress-track { height: 7px; border-radius: 999px; background: rgba(255, 255, 255, 0.24); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #FDE047, #34D399, #38BDF8); transition: width 0.35s ease; }
+
+    /* Frosted-Glass Cards */
+    .card {
+      background: var(--surface);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      box-shadow: var(--shadow-md);
+      position: relative;
+      z-index: 1;
+    }
+    .card-title-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .card-title { font-size: 0.94rem; font-weight: 800; color: var(--navy); }
+
+    .card-clickable { cursor: pointer; transition: transform 0.14s ease, box-shadow 0.16s ease, border-color 0.16s ease; }
+    .card-clickable:hover { border-color: var(--indigo); box-shadow: 0 14px 34px rgba(67, 56, 202, 0.18); }
+    .card-clickable:active { transform: scale(0.99); }
+
+    .rewards-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 12px; }
+    .stat-box { border-radius: var(--radius-sm); padding: 10px 8px; text-align: center; border: 1px solid var(--border); }
+    .stat-box:nth-child(1) { background: var(--crimson-soft); border-color: #FECACA; }
+    .stat-box:nth-child(1) .stat-value { color: var(--crimson); }
+    .stat-box:nth-child(2) { background: var(--emerald-soft); border-color: #A7F3D0; }
+    .stat-box:nth-child(2) .stat-value { color: var(--emerald); }
+    .stat-box:nth-child(3) { background: var(--amber-soft); border-color: #FDE68A; }
+    .stat-box:nth-child(3) .stat-value { color: var(--amber); }
+    .stat-value { font-size: 1.22rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+    .stat-label { font-size: 0.72rem; color: var(--muted); font-weight: 650; }
+
+    .level-meta { display: flex; justify-content: space-between; font-size: 0.75rem; color: var(--muted); font-weight: 650; margin-bottom: 5px; }
+    .level-track { height: 8px; background: var(--surface-subtle); border-radius: 999px; overflow: hidden; }
+    .level-fill { height: 100%; width: 0%; background: linear-gradient(90deg, var(--indigo), var(--teal), var(--emerald)); transition: width 0.3s ease; }
+
+    .accountability-layout { display: flex; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .pie-wrap { position: relative; width: 108px; height: 108px; flex-shrink: 0; }
+    .pie-wrap svg { width: 100%; height: 100%; transform: rotate(-90deg); }
+    .pie-center { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; }
+    .pie-center strong { font-size: 1rem; color: var(--navy); }
+    .pie-center span { font-size: 0.66rem; color: var(--muted); font-weight: 650; }
+    .legend-row { display: flex; gap: 14px; font-size: 0.82rem; font-weight: 700; margin-bottom: 8px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; display: inline-block; margin-right: 4px; }
+    .dot.ok { background: var(--emerald); }
+    .dot.bad { background: var(--crimson); }
+
+    .form-grid { display: flex; flex-direction: column; gap: 10px; }
+    .input-text, .input-date, .input-time, .input-textarea {
+      width: 100%; padding: 10px 12px; border: 1px solid var(--border); border-radius: var(--radius-sm);
+      background: var(--surface-solid); color: var(--text); font-family: inherit; font-size: 0.9rem;
+    }
+    .input-textarea { min-height: 80px; resize: vertical; }
+    .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
+
+    .field-label { display: block; font-size: 0.72rem; font-weight: 750; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+    .pill-group { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill { padding: 6px 12px; border-radius: 999px; font-size: 0.78rem; font-weight: 700; background: var(--surface-subtle); color: var(--navy); }
+    .pill.active { background: var(--indigo); color: #FFFFFF; }
+    .pill[data-section="workout"].active, .pill[data-filter="workout"].active { background: var(--orange); }
+    .pill[data-section="others"].active, .pill[data-filter="others"].active { background: var(--violet); }
+    .pill[data-priority="high"].active { background: var(--crimson); }
+    .pill[data-priority="medium"].active { background: var(--amber); }
+    .pill[data-priority="low"].active { background: var(--sky); }
+
+    .task-list { display: flex; flex-direction: column; gap: 8px; }
+    .task-item {
+      background: var(--surface-solid); border: 1px solid var(--border); border-left: 4px solid var(--indigo);
+      border-radius: var(--radius-sm); padding: 11px 12px; display: flex; gap: 10px; align-items: flex-start;
+    }
+    .task-item[data-sec="study-non-academic"] { border-left-color: var(--teal); }
+    .task-item[data-sec="workout"] { border-left-color: var(--orange); }
+    .task-item[data-sec="others"] { border-left-color: var(--violet); }
+    .task-item.completed { opacity: 0.62; }
+    .task-item.completed .task-title { text-decoration: line-through; color: var(--muted); }
+
+    .check-btn {
+      width: 22px; height: 22px; border-radius: 6px; border: 2px solid var(--indigo);
+      background: #FFFFFF; color: #FFFFFF; font-weight: 800; font-size: 0.8rem; flex-shrink: 0; margin-top: 2px;
+      display: inline-flex; align-items: center; justify-content: center;
+    }
+    .task-item.completed .check-btn { background: var(--indigo); }
+    .task-title { font-weight: 700; font-size: 0.92rem; word-break: break-word; }
+    .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+    .badge { font-size: 0.68rem; font-weight: 750; padding: 2px 7px; border-radius: 6px; }
+    .badge-high { background: var(--crimson-soft); color: var(--crimson); }
+    .badge-medium { background: var(--amber-soft); color: var(--amber); }
+    .badge-low { background: var(--sky-soft); color: var(--sky); }
+    .badge-pts { background: var(--emerald-soft); color: var(--emerald); }
+
+    /* Modals */
+    .modal-backdrop {
+      position: fixed; inset: 0; background: rgba(15, 23, 42, 0.58);
+      backdrop-filter: blur(4px); display: none; align-items: center; justify-content: center;
+      padding: 16px; z-index: 1000;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-card {
+      background: var(--surface-solid); color: var(--text); border-radius: 16px; width: 100%; max-width: 490px;
+      max-height: 86vh; overflow-y: auto; padding: 18px; box-shadow: var(--shadow-lg);
+      display: flex; flex-direction: column; gap: 12px;
+    }
+    .modal-header { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .modal-header h2 { font-size: 1.06rem; font-weight: 800; color: var(--navy); }
+
+    .close-x {
+      width: 34px; height: 34px; border-radius: 9px; background: var(--surface-subtle);
+      color: var(--navy); font-weight: 800; font-size: 0.95rem; display: inline-flex;
+      align-items: center; justify-content: center; flex-shrink: 0;
+    }
+    .close-x:hover { background: var(--crimson-soft); color: var(--crimson); }
+
+    /* Points Earning Guide & Redeem Section */
+    .modal-section {
+      background: #F8FAFC;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .modal-section-title {
+      font-size: 0.82rem;
+      font-weight: 800;
+      color: var(--navy);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+    }
+    .pts-table { width: 100%; border-collapse: collapse; font-size: 0.78rem; }
+    .pts-table th, .pts-table td {
+      padding: 6px 8px;
+      text-align: center;
+      border-bottom: 1px solid rgba(30, 41, 82, 0.08);
+    }
+    .pts-table th { color: var(--muted); font-weight: 750; font-size: 0.7rem; text-transform: uppercase; }
+    .pts-table td:first-child, .pts-table th:first-child { text-align: left; font-weight: 700; color: var(--navy); }
+    .pts-table tr:last-child td { border-bottom: none; }
+
+    .avail-banner {
+      background: linear-gradient(135deg, var(--emerald-soft), var(--indigo-soft));
+      border: 1px solid #A7F3D0;
+      border-radius: 10px;
+      padding: 8px 12px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 0.84rem;
+      font-weight: 700;
+      color: var(--navy);
+    }
+    .avail-banner strong { color: var(--emerald); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+
+    .redeem-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    @media (max-width: 420px) { .redeem-grid { grid-template-columns: 1fr; } }
+    .redeem-card {
+      background: var(--surface-solid);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .redeem-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    .redeem-name { font-size: 0.84rem; font-weight: 800; color: var(--navy); }
+    .redeem-cost {
+      font-size: 0.72rem;
+      font-weight: 800;
+      color: var(--amber);
+      background: var(--amber-soft);
+      border: 1px solid #FDE68A;
+      padding: 2px 7px;
+      border-radius: 999px;
+      white-space: nowrap;
+    }
+    .redeem-desc { font-size: 0.73rem; color: var(--muted); }
+    .code-row { display: flex; gap: 6px; }
+    .code-row .input-text { flex: 1; padding: 8px 10px; font-size: 0.84rem; text-transform: uppercase; }
+    .redeem-history-title { font-size: 0.72rem; font-weight: 750; color: var(--muted); text-transform: uppercase; margin-top: 2px; }
+
+    .theme-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    .theme-btn {
+      padding: 10px 8px; border-radius: 10px; border: 1px solid var(--border);
+      background: var(--surface-subtle); color: var(--navy); font-weight: 700; font-size: 0.8rem;
+    }
+    .theme-btn.active { background: linear-gradient(135deg, var(--indigo), var(--teal)); color: #FFFFFF; border-color: transparent; }
+
+    .stopwatch-display {
+      font-size: 2.2rem; font-weight: 800; text-align: center; color: var(--navy);
+      font-variant-numeric: tabular-nums; background: var(--indigo-soft); padding: 14px; border-radius: 12px;
+    }
+    .lap-list { display: flex; flex-direction: column; gap: 6px; max-height: 160px; overflow-y: auto; }
+    .lap-row { display: flex; justify-content: space-between; gap: 8px; font-size: 0.82rem; padding: 6px 10px; background: var(--surface-subtle); border-radius: 8px; font-variant-numeric: tabular-nums; }
+
+    .error-msg { color: var(--crimson); font-size: 0.78rem; font-weight: 700; display: none; }
+    .error-msg.visible { display: block; }
+
+    .toast {
+      position: fixed; bottom: 20px; left: 50%; transform: translateX(-50%) translateY(80px);
+      background: var(--navy); color: #FFFFFF; padding: 10px 18px; border-radius: 999px;
+      font-size: 0.84rem; font-weight: 700; opacity: 0; transition: 0.25s ease; z-index: 1500; pointer-events: none;
+    }
+    .toast.show { transform: translateX(-50%) translateY(0); opacity: 1; }
+  </style>
+</head>
+<body data-bg="day">
+  <div id="sceneLayer" aria-hidden="true"></div>
+  <div id="snowLayer" aria-hidden="true"></div>
+
+  <div class="app">
+    <header class="header">
+      <div class="header-top">
+        <div class="brand">
+          <h1>Daily Focus</h1>
+          <div class="date-clock">
+            <span id="todayDateLabel">Loading date...</span>
+            <span class="live-clock" id="liveClock">12:00:00 AM</span>
+          </div>
+        </div>
+        <div class="header-actions">
+          <button type="button" class="btn btn-glass btn-sm" id="openStopwatchBtn">
+            <span class="sw-dot" id="swHeaderDot"></span>
+            <span id="swHeaderLabel">⏱ Stopwatch</span>
+          </button>
+          <button type="button" class="btn btn-glass btn-sm" id="openRemindersBtn">⏰ Reminders</button>
+          <button type="button" class="btn btn-glass btn-sm" id="overflowBtn" aria-expanded="false" aria-label="More options">⋮</button>
+          <div class="overflow-menu" id="overflowMenu" role="menu">
+            <button type="button" class="menu-item" id="menuThemesBtn">
+              <span>🎨 Themes</span>
+              <span class="menu-tag" id="activeThemeTag">Day</span>
+            </button>
+            <button type="button" class="menu-item" id="menuSummaryBtn"><span>📋 Copy Summary</span></button>
+            <button type="button" class="menu-item" id="menuRewardsBtn"><span>🏆 Rewards &amp; Backup</span></button>
+            <button type="button" class="menu-item danger" id="menuResetBtn"><span>↻ New Day</span></button>
+          </div>
+        </div>
+      </div>
+      <div class="progress-wrap">
+        <div class="progress-meta">
+          <span id="progressLabel">0 / 0 today completed</span>
+          <span id="progressPct">0%</span>
+        </div>
+        <div class="progress-track">
+          <div class="progress-fill" id="progressFill"></div>
+        </div>
+      </div>
+    </header>
+    <script>
+      /* Immediate header clock bootstrap so date/time render before full app init */
+      (function () {
+        function tickHeaderClock() {
+          try {
+            var now = new Date();
+            var dEl = document.getElementById("todayDateLabel");
+            var cEl = document.getElementById("liveClock");
+            if (dEl) dEl.textContent = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+            if (cEl) cEl.textContent = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+          } catch (e) {
+            var fallbackEl = document.getElementById("liveClock");
+            if (fallbackEl) fallbackEl.textContent = new Date().toTimeString().slice(0, 8);
+          }
+        }
+        tickHeaderClock();
+        setInterval(tickHeaderClock, 1000);
+      })();
+    </script>
+
+    <!-- 1. Add Task -->
+    <section class="card">
+      <div class="card-title-row"><span class="card-title">Add Task</span></div>
+      <form id="taskForm" class="form-grid">
+        <input type="text" id="taskTitleInput" class="input-text" placeholder="e.g., Revise Organic Chemistry, Morning run..." required />
+        <div class="form-row">
+          <div>
+            <span class="field-label">Section</span>
+            <div class="pill-group" id="formSectionPills">
+              <button type="button" class="pill active" data-section="study">Study</button>
+              <button type="button" class="pill" data-section="workout">Workout</button>
+              <button type="button" class="pill" data-section="others">Others</button>
+            </div>
+          </div>
+          <div>
+            <span class="field-label">Priority</span>
+            <div class="pill-group" id="formPriorityPills">
+              <button type="button" class="pill active" data-priority="high">High</button>
+              <button type="button" class="pill" data-priority="medium">Medium</button>
+              <button type="button" class="pill" data-priority="low">Low</button>
+            </div>
+          </div>
+        </div>
+        <div id="studySubBox" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap;">
+          <span class="field-label" style="margin:0;">Study Type:</span>
+          <button type="button" class="pill active" data-sub="academic">Academic</button>
+          <button type="button" class="pill" data-sub="non-academic">Non-Academic</button>
+        </div>
+        <div class="form-row">
+          <div>
+            <span class="field-label">Date</span>
+            <input type="date" id="formDateInput" class="input-date" />
+          </div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;">
+            <div><span class="field-label">Start</span><input type="time" id="formStartTime" class="input-time" /></div>
+            <div><span class="field-label">End</span><input type="time" id="formEndTime" class="input-time" /></div>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary">+ Add Task</button>
+      </form>
+    </section>
+
+    <!-- 2. Today & Overdue -->
+    <section class="card">
+      <div class="card-title-row">
+        <span class="card-title" id="listHeading">Today &amp; Overdue</span>
+        <button type="button" class="btn btn-outline btn-sm" id="clearCompletedBtn">Clear Done</button>
+      </div>
+      <div class="pill-group" id="sectionFilterTabs" style="margin-bottom:10px;">
+        <button type="button" class="pill active" data-filter="all">All</button>
+        <button type="button" class="pill" data-filter="study">Study</button>
+        <button type="button" class="pill" data-filter="workout">Workout</button>
+        <button type="button" class="pill" data-filter="others">Others</button>
+      </div>
+      <div id="tasksContainer"></div>
+    </section>
+
+    <!-- 3. Accountability Ratio -->
+    <section class="card">
+      <div class="card-title-row">
+        <span class="card-title">📊 Accountability Ratio</span>
+        <button type="button" class="btn btn-outline btn-sm" id="viewAllLogsBtn">View All Logs</button>
+      </div>
+      <div class="accountability-layout">
+        <div class="pie-wrap">
+          <svg viewBox="0 0 36 36">
+            <circle cx="18" cy="18" r="15.915" fill="none" stroke="#E2E8F0" stroke-width="4.2"></circle>
+            <circle id="pieClearedSlice" cx="18" cy="18" r="15.915" fill="none" stroke="#059669" stroke-width="4.2" stroke-dasharray="0 100"></circle>
+            <circle id="pieFailedSlice" cx="18" cy="18" r="15.915" fill="none" stroke="#DC2626" stroke-width="4.2" stroke-dasharray="0 100" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="pie-center"><strong id="piePctLabel">0%</strong><span>Cleared</span></div>
+        </div>
+        <div style="flex:1;min-width:190px;">
+          <div class="legend-row">
+            <span><i class="dot ok"></i>Cleared: <strong id="clearedCountVal">0</strong></span>
+            <span><i class="dot bad"></i>Failed: <strong id="failedCountVal">0</strong></span>
+          </div>
+          <div id="recentExplanationsBox" style="font-size:0.78rem;color:var(--muted);">No missed-goal explanations yet.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4. Points & Rank (Clickable card opens Points, Rewards & Backup modal) -->
+    <section class="card card-clickable" id="pointsRankCard" role="button" tabindex="0" aria-label="Open Points, Rewards and Backup">
+      <div class="card-title-row">
+        <span class="card-title">🏆 Points &amp; Rank</span>
+        <button type="button" class="btn btn-outline btn-sm" id="openRewardsBtn">Points, Rewards &amp; Backup</button>
+      </div>
+      <div class="rewards-grid">
+        <div class="stat-box"><div class="stat-value" id="todayPointsVal">0</div><div class="stat-label">Today's Pts</div></div>
+        <div class="stat-box"><div class="stat-value" id="totalPointsVal">0</div><div class="stat-label">Available Pts</div></div>
+        <div class="stat-box"><div class="stat-value" id="levelNameVal">Lv.1</div><div class="stat-label" id="levelTitleLabel">Beginner</div></div>
+      </div>
+      <div class="level-meta">
+        <span id="levelProgressText">0 / 250 pts to Level 2</span>
+        <span id="lifetimePointsText">Lifetime: 0 pts</span>
+      </div>
+      <div class="level-track"><div class="level-fill" id="levelFill"></div></div>
+    </section>
+  </div>
+
+  <!-- Themes Modal -->
+  <div class="modal-backdrop" id="themesModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🎨 Background Atmosphere</h2>
+        <button type="button" class="close-x" data-close="themesModal" aria-label="Close">✕</button>
+      </div>
+      <div class="theme-grid" id="themeGrid"></div>
+    </div>
+  </div>
+
+  <!-- Stopwatch Modal -->
+  <div class="modal-backdrop" id="stopwatchModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⏱ Focus Stopwatch</h2>
+        <button type="button" class="close-x" data-close="stopwatchModal" aria-label="Close">✕</button>
+      </div>
+      <div class="stopwatch-display" id="swDisplay">00:00.0</div>
+      <div style="display:flex;gap:8px;flex-wrap:wrap;">
+        <button type="button" class="btn btn-primary" id="swStartPauseBtn" style="flex:1;">Start</button>
+        <button type="button" class="btn btn-outline" id="swLapBtn">Lap</button>
+        <button type="button" class="btn btn-outline" id="swResetBtn">Reset</button>
+      </div>
+      <div class="lap-list" id="swLaps"></div>
+    </div>
+  </div>
+
+  <!-- Reminders Modal -->
+  <div class="modal-backdrop" id="remindersModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>⏰ 3 Daily Reminders</h2>
+        <button type="button" class="close-x" data-close="remindersModal" aria-label="Close">✕</button>
+      </div>
+      <div class="form-grid">
+        <div><span class="field-label">Morning</span><input type="time" id="remTime0" class="input-time" /></div>
+        <div><span class="field-label">Afternoon</span><input type="time" id="remTime1" class="input-time" /></div>
+        <div><span class="field-label">Evening</span><input type="time" id="remTime2" class="input-time" /></div>
+        <div style="display:flex;gap:8px;">
+          <button type="button" class="btn btn-primary" id="saveRemindersBtn" style="flex:1;">Save</button>
+          <button type="button" class="btn btn-crimson" id="testAlarmBtn">Test Lock</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Points, Rewards & Backup Modal -->
+  <div class="modal-backdrop" id="rewardsModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>🏆 Points, Rewards &amp; Backup</h2>
+        <button type="button" class="close-x" data-close="rewardsModal" aria-label="Close">✕</button>
+      </div>
+
+      <!-- Points Earning Guide -->
+      <div class="modal-section">
+        <div class="modal-section-title"><span>📋 Points Earning Guide</span></div>
+        <table class="pts-table" aria-label="Points earned per task and priority">
+          <thead>
+            <tr>
+              <th>Job / Section</th>
+              <th>High</th>
+              <th>Medium</th>
+              <th>Low</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr><td>Study (Academic)</td><td>50</td><td>35</td><td>20</td></tr>
+            <tr><td>Study (Non-Academic)</td><td>40</td><td>28</td><td>16</td></tr>
+            <tr><td>Workout</td><td>30</td><td>20</td><td>12</td></tr>
+            <tr><td>Others</td><td>20</td><td>12</td><td>6</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Redeem Study Points -->
+      <div class="modal-section">
+        <div class="modal-section-title"><span>🎁 Redeem Study Points</span></div>
+        <div class="avail-banner">
+          <span>Available Points</span>
+          <strong id="modalAvailablePointsVal">0 pts</strong>
+        </div>
+        <div class="redeem-grid" id="redeemGrid"></div>
+        <div class="code-row">
+          <input type="text" id="redeemCodeInput" class="input-text" placeholder="Enter code: COFFEE, TEA, GAME, SLEEP" autocomplete="off" />
+          <button type="button" class="btn btn-primary btn-sm" id="redeemCodeBtn">Redeem</button>
+        </div>
+        <div class="error-msg" id="redeemErrorMsg"></div>
+        <div class="redeem-history-title">Recent Redemptions</div>
+        <div id="redemptionLogsList" class="lap-list"></div>
+      </div>
+
+      <!-- Backup & Accountability Logs -->
+      <div class="modal-section">
+        <div class="modal-section-title"><span>💾 Backup &amp; Accountability Logs</span></div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;">
+          <button type="button" class="btn btn-outline btn-sm" id="exportDataBtn" style="flex:1;">↓ Export JSON</button>
+          <label class="btn btn-outline btn-sm" style="flex:1;cursor:pointer;">↑ Import JSON<input type="file" id="importDataInput" accept=".json" hidden /></label>
+        </div>
+        <div id="logsModalList" class="lap-list"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Custom Delete Task Modal -->
+  <div class="modal-backdrop" id="deleteModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>Delete Task?</h2>
+        <button type="button" class="close-x" data-close="deleteModal" aria-label="Close">✕</button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);" id="deleteModalText">Remove this task from your list?</p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline" data-close="deleteModal" style="flex:1;">Cancel</button>
+        <button type="button" class="btn btn-crimson" id="confirmDeleteBtn" style="flex:1;">Delete</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Non-Dismissible Goal Alarm Lock Modal -->
+  <div class="modal-backdrop" id="alarmModal">
+    <div class="modal-card" style="border:2px solid var(--crimson);">
+      <div class="modal-header">
+        <h2 style="color:var(--crimson);">🚨 Goal Alarm — Action Required</h2>
+      </div>
+      <p style="font-size:0.84rem;">Complete pending goals below or submit a unique 15+ character explanation to silence.</p>
+      <div id="alarmTaskList" class="task-list"></div>
+      <textarea id="alarmExplanationInput" class="input-textarea" placeholder="Why were these goals not completed? (min 15 chars, unique)"></textarea>
+      <div class="error-msg" id="alarmErrorMsg"></div>
+      <button type="button" class="btn btn-crimson" id="submitExplanationBtn">Submit Explanation &amp; Silence</button>
+    </div>
+  </div>
+
+  <!-- New Day Confirmation Modal -->
+  <div class="modal-backdrop" id="resetModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2>↻ Start a New Day?</h2>
+        <button type="button" class="close-x" data-close="resetModal" aria-label="Close">✕</button>
+      </div>
+      <p style="font-size:0.85rem;color:var(--muted);">Removes completed tasks and resets Today's Points. Unfinished and future tasks stay.</p>
+      <div style="display:flex;gap:8px;">
+        <button type="button" class="btn btn-outline" data-close="resetModal" style="flex:1;">Cancel</button>
+        <button type="button" class="btn btn-crimson" id="confirmResetBtn" style="flex:1;">Confirm</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (() => {
+      const STORAGE_KEY = "dailyFocusApp_v8";
+      const LEVEL_TITLES = ["Beginner", "Apprentice", "Focused", "Disciplined", "Master"];
+
+      const THEMES = [
+        ["day", "☀️ Day"],
+        ["afternoon", "🌤️ Afternoon"],
+        ["night", "🌙 Night"],
+        ["winter", "🧥 Winter"],
+        ["snowfall", "❄️ Snowfall"],
+        ["summer", "🔥 Summer"],
+        ["sea", "🌊 Sea"],
+        ["hill", "⛰️ Hill"],
+        ["himalaya", "🏔️ Himalayan Trek"]
+      ];
+
+      const SCENES = {
+        day: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38BDF8"/><stop offset="65%" stop-color="#BAE6FD"/><stop offset="100%" stop-color="#ECFDF5"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="640" cy="180" r="72" fill="#FDE047" opacity="0.9"/><path d="M0 920 Q220 820 440 930 T800 900 L800 1200 L0 1200 Z" fill="#34D399" opacity="0.55"/></svg>',
+        afternoon: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F59E0B"/><stop offset="55%" stop-color="#FDE68A"/><stop offset="100%" stop-color="#E0E7FF"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="400" cy="260" r="95" fill="#FFFBEB" opacity="0.75"/></svg>',
+        night: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#020617"/><stop offset="60%" stop-color="#0F172A"/><stop offset="100%" stop-color="#1E293B"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="630" cy="170" r="54" fill="#F8FAFC" opacity="0.9"/><circle cx="140" cy="140" r="2.5" fill="#fff"/><circle cx="310" cy="90" r="2" fill="#fff"/><circle cx="510" cy="230" r="2.5" fill="#fff"/><circle cx="220" cy="340" r="2" fill="#fff"/></svg>',
+        winter: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#94A3B8"/><stop offset="100%" stop-color="#F1F5F9"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><path d="M0 860 L260 660 L520 880 L800 710 L800 1200 L0 1200 Z" fill="#E2E8F0"/></svg>',
+        snowfall: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1E3A5F"/><stop offset="100%" stop-color="#CBD5E1"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><path d="M0 900 L300 740 L600 920 L800 810 L800 1200 L0 1200 Z" fill="#F8FAFC"/></svg>',
+        summer: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#F97316"/><stop offset="55%" stop-color="#FACC15"/><stop offset="100%" stop-color="#38BDF8"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><circle cx="650" cy="160" r="90" fill="#FEF08A"/></svg>',
+        sea: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#0EA5E9"/><stop offset="55%" stop-color="#0284C7"/><stop offset="100%" stop-color="#0F766E"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><path d="M0 780 Q200 730 400 780 T800 780 L800 1200 L0 1200 Z" fill="#0369A1" opacity="0.65"/></svg>',
+        hill: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#7DD3FC"/><stop offset="55%" stop-color="#86EFAC"/><stop offset="100%" stop-color="#15803D"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><path d="M0 840 Q240 620 500 840 T800 760 L800 1200 L0 1200 Z" fill="#166534"/></svg>',
+        himalaya: '<svg viewBox="0 0 800 1200" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#1E3A8A"/><stop offset="50%" stop-color="#93C5FD"/><stop offset="100%" stop-color="#E2E8F0"/></linearGradient></defs><rect width="800" height="1200" fill="url(#g)"/><polygon points="0,980 240,560 460,980" fill="#F8FAFC"/><polygon points="280,980 560,480 800,980" fill="#E2E8F0"/></svg>'
+      };
+
+      const POINTS = {
+        study: {
+          academic: { high: 50, medium: 35, low: 20 },
+          "non-academic": { high: 40, medium: 28, low: 16 }
+        },
+        workout: { high: 30, medium: 20, low: 12 },
+        others: { high: 20, medium: 12, low: 6 }
+      };
+
+      const REWARD_CODES = [
+        { code: "COFFEE", label: "☕ Coffee Code", cost: 30, desc: "Grab a coffee break" },
+        { code: "TEA", label: "🍵 Tea Code", cost: 20, desc: "Enjoy a relaxing tea break" },
+        { code: "GAME", label: "🎮 Gaming Code", cost: 60, desc: "Guilt-free 30-min gaming session" },
+        { code: "SLEEP", label: "😴 Sleep Code", cost: 80, desc: "Extra nap / early rest pass" }
+      ];
+
+      const defaultState = () => ({
+        theme: "day",
+        tasks: [],
+        todayPoints: 0,
+        availablePoints: 0,
+        lifetimePoints: 0,
+        totalClearedCount: 0,
+        accountabilityLogs: [],
+        redemptionLogs: [],
+        reminders: ["09:00", "14:00", "20:00"],
+        lastTriggeredKeys: {}
+      });
+
+      let state = loadState();
+      let formSection = "study";
+      let formSub = "academic";
+      let formPrio = "high";
+      let filterSec = "all";
+      let alarmLocked = false;
+      let pendingDeleteId = null;
+      let audioCtx = null;
+      let alarmInterval = null;
+
+      /* Self-contained Web Audio API alarm chime (zero external CDN dependencies) */
+      function ensureAudioCtx() {
+        try {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          if (!audioCtx) audioCtx = new AC();
+          if (audioCtx.state === "suspended") audioCtx.resume().catch(() => {});
+          return audioCtx;
+        } catch {
+          return null;
+        }
+      }
+
+      ["pointerdown", "click", "keydown"].forEach(evt => {
+        document.addEventListener(evt, () => { ensureAudioCtx(); }, { once: true, passive: true });
+      });
+
+      function playAlarmChime() {
+        const ctx = ensureAudioCtx();
+        if (!ctx) return;
+        try {
+          const now = ctx.currentTime;
+          const notes = [880, 1174.66, 987.77]; // A5 -> D6 -> B5
+          notes.forEach((freq, idx) => {
+            const osc = ctx.createOscillator();
+            const gain = ctx.createGain();
+            osc.type = "triangle";
+            osc.frequency.setValueAtTime(freq, now + idx * 0.16);
+            gain.gain.setValueAtTime(0.0001, now + idx * 0.16);
+            gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.16 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, now + idx * 0.16 + 0.28);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(now + idx * 0.16);
+            osc.stop(now + idx * 0.16 + 0.3);
+          });
+        } catch {}
+      }
+
+      function startAlarmRingtone() {
+        stopAlarmRingtone();
+        playAlarmChime();
+        alarmInterval = setInterval(() => {
+          if (!alarmLocked) { stopAlarmRingtone(); return; }
+          playAlarmChime();
+        }, 2600);
+      }
+
+      function stopAlarmRingtone() {
+        if (alarmInterval) {
+          clearInterval(alarmInterval);
+          alarmInterval = null;
+        }
+      }
+
+      function triggerAlarmLock() {
+        const pend = pendingTodayOrOverdue();
+        if (!pend.length) return false;
+        alarmLocked = true;
+        renderAlarmTasks();
+        openModal("alarmModal");
+        startAlarmRingtone();
+        return true;
+      }
+
+      function checkDailyReminders() {
+        if (alarmLocked) return;
+        const now = new Date();
+        const t = todayStr();
+        const hhmm = `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`;
+        if (!state.lastTriggeredKeys) state.lastTriggeredKeys = {};
+        (state.reminders || []).forEach((rem, idx) => {
+          if (!rem || rem !== hhmm) return;
+          const key = `${t}_${idx}_${rem}`;
+          if (state.lastTriggeredKeys[key]) return;
+          state.lastTriggeredKeys[key] = true;
+          saveState();
+          if (pendingTodayOrOverdue().length > 0) triggerAlarmLock();
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str ?? "").replace(/[&<>"']/g, m => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      function loadState() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          return raw ? { ...defaultState(), ...JSON.parse(raw) } : defaultState();
+        } catch {
+          return defaultState();
+        }
+      }
+
+      /* Cross-tab sync via BroadcastChannel + storage event */
+      const syncChannel = (typeof BroadcastChannel !== "undefined")
+        ? (() => { try { return new BroadcastChannel("daily_focus_sync"); } catch { return null; } })()
+        : null;
+
+      function syncFromStorage() {
+        state = loadState();
+        applyTheme(state.theme, true);
+        renderAll();
+        if (document.getElementById("rewardsModal")?.classList.contains("open")) {
+          renderLogsModal();
+        }
+      }
+
+      function saveState() {
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+        try {
+          if (syncChannel) {
+            syncChannel.postMessage({ type: "SYNC_STATE", key: STORAGE_KEY, ts: Date.now() });
+          }
+        } catch {}
+      }
+
+      if (syncChannel) {
+        syncChannel.addEventListener("message", (event) => {
+          if (event?.data?.type === "SYNC_STATE" && event.data.key === STORAGE_KEY) {
+            syncFromStorage();
+          }
+        });
+      }
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY) syncFromStorage();
+      });
+
+      function toast(msg) {
+        const el = document.getElementById("toast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        clearTimeout(el._t);
+        el._t = setTimeout(() => el.classList.remove("show"), 2400);
+      }
+
+      function applyTheme(themeId, skipSave = false) {
+        const id = SCENES[themeId] ? themeId : "day";
+        state.theme = id;
+        document.body.dataset.bg = id;
+        const sceneEl = document.getElementById("sceneLayer");
+        if (sceneEl) sceneEl.innerHTML = SCENES[id];
+        const found = THEMES.find(([k]) => k === id);
+        const tagEl = document.getElementById("activeThemeTag");
+        if (tagEl) tagEl.textContent = found ? found[1].replace(/^[^\s]+\s/, "") : "Day";
+        document.querySelectorAll("#themeGrid .theme-btn").forEach(b => b.classList.toggle("active", b.dataset.theme === id));
+        if (!skipSave) saveState();
+      }
+
+      function todayStr() {
+        const d = new Date();
+        return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+      }
+
+      function taskPts(t) {
+        if (t.section === "study") {
+          return (POINTS.study[t.subSection || "academic"] || POINTS.study.academic)[t.priority] || 20;
+        }
+        return (POINTS[t.section] || POINTS.others)[t.priority] || 12;
+      }
+
+      function updateClock() {
+        try {
+          const now = new Date();
+          const dateEl = document.getElementById("todayDateLabel");
+          const clockEl = document.getElementById("liveClock");
+          if (dateEl) dateEl.textContent = now.toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+          if (clockEl) clockEl.textContent = now.toLocaleTimeString(undefined, { hour: "numeric", minute: "2-digit", second: "2-digit", hour12: true });
+        } catch {
+          const clockEl = document.getElementById("liveClock");
+          if (clockEl) clockEl.textContent = new Date().toTimeString().slice(0, 8);
+        }
+      }
+
+      function initSnow() {
+        const layer = document.getElementById("snowLayer");
+        if (!layer || layer.childElementCount) return;
+        for (let i = 0; i < 24; i++) {
+          const s = document.createElement("span");
+          s.className = "flake";
+          s.textContent = "•";
+          s.style.left = `${(i * 4.2) % 100}%`;
+          s.style.fontSize = `${12 + (i % 3) * 5}px`;
+          s.style.animationDuration = `${6 + (i % 5) * 1.8}s`;
+          s.style.animationDelay = `${-(i % 6) * 1.2}s`;
+          layer.appendChild(s);
+        }
+      }
+
+      function openModal(id) {
+        document.getElementById("overflowMenu").classList.remove("open");
+        document.getElementById("overflowBtn").setAttribute("aria-expanded", "false");
+        const el = document.getElementById(id);
+        if (el) el.classList.add("open");
+      }
+
+      function closeModal(id) {
+        if (id === "alarmModal" && alarmLocked) return;
+        const el = document.getElementById(id);
+        if (el) el.classList.remove("open");
+      }
+
+      /* Delegated modal close handlers */
+      document.addEventListener("click", (e) => {
+        const closeBtn = e.target.closest("[data-close]");
+        if (closeBtn) {
+          closeModal(closeBtn.dataset.close);
+          return;
+        }
+        if (e.target.classList && e.target.classList.contains("modal-backdrop")) {
+          if (e.target.id !== "alarmModal") e.target.classList.remove("open");
+          return;
+        }
+        if (!e.target.closest("#overflowMenu") && !e.target.closest("#overflowBtn")) {
+          document.getElementById("overflowMenu").classList.remove("open");
+          document.getElementById("overflowBtn").setAttribute("aria-expanded", "false");
+        }
+      });
+
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "Escape") {
+          document.getElementById("overflowMenu").classList.remove("open");
+          document.querySelectorAll(".modal-backdrop.open").forEach(m => {
+            if (m.id !== "alarmModal") m.classList.remove("open");
+          });
+        }
+      });
+
+      document.addEventListener("visibilitychange", () => {
+        if (!document.hidden) {
+          updateClock();
+          syncFromStorage();
+        }
+      });
+      window.addEventListener("focus", () => {
+        updateClock();
+        syncFromStorage();
+      });
+
+      /* 3-Dot Overflow Menu */
+      document.getElementById("overflowBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        const menu = document.getElementById("overflowMenu");
+        const open = menu.classList.toggle("open");
+        document.getElementById("overflowBtn").setAttribute("aria-expanded", String(open));
+      });
+      document.getElementById("menuThemesBtn").addEventListener("click", () => openModal("themesModal"));
+      document.getElementById("menuRewardsBtn").addEventListener("click", () => {
+        const err = document.getElementById("redeemErrorMsg");
+        if (err) err.classList.remove("visible");
+        renderLogsModal();
+        openModal("rewardsModal");
+      });
+      document.getElementById("menuResetBtn").addEventListener("click", () => openModal("resetModal"));
+      document.getElementById("menuSummaryBtn").addEventListener("click", () => {
+        const t = todayStr();
+        const list = state.tasks.filter(x => (x.date || t) <= t);
+        const txt = `Daily Focus (${t}): ${list.filter(x => x.completed).length}/${list.length} done | ${state.todayPoints} pts`;
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard.writeText(txt).then(() => toast("Summary copied")).catch(() => toast("Copy unavailable"));
+        } else {
+          toast("Copy unavailable");
+        }
+        document.getElementById("overflowMenu").classList.remove("open");
+      });
+
+      /* Stopwatch */
+      let swRunning = false, swAccum = 0, swStart = 0, swRaf = null, swLaps = [];
+      function fmtSw(ms) {
+        const totalTenths = Math.floor(ms / 100);
+        const tenths = totalTenths % 10;
+        const secs = Math.floor(totalTenths / 10) % 60;
+        const mins = Math.floor(totalTenths / 600);
+        return `${String(mins).padStart(2, "0")}:${String(secs).padStart(2, "0")}.${tenths}`;
+      }
+      function tickSw() {
+        const elapsed = swAccum + (swRunning ? performance.now() - swStart : 0);
+        document.getElementById("swDisplay").textContent = fmtSw(elapsed);
+        document.getElementById("swHeaderLabel").textContent = swRunning ? `⏱ ${fmtSw(elapsed).slice(0, 5)}` : "⏱ Stopwatch";
+        if (swRunning) swRaf = requestAnimationFrame(tickSw);
+      }
+      document.getElementById("openStopwatchBtn").addEventListener("click", () => openModal("stopwatchModal"));
+      document.getElementById("swStartPauseBtn").addEventListener("click", function () {
+        if (!swRunning) {
+          swStart = performance.now();
+          swRunning = true;
+          this.textContent = "Pause";
+          document.getElementById("swHeaderDot").classList.add("running");
+          tickSw();
+        } else {
+          swAccum += performance.now() - swStart;
+          swRunning = false;
+          cancelAnimationFrame(swRaf);
+          this.textContent = "Resume";
+          document.getElementById("swHeaderDot").classList.remove("running");
+          tickSw();
+        }
+      });
+      document.getElementById("swLapBtn").addEventListener("click", () => {
+        const elapsed = swAccum + (swRunning ? performance.now() - swStart : 0);
+        swLaps.unshift(fmtSw(elapsed));
+        document.getElementById("swLaps").innerHTML = swLaps
+          .map((l, i) => `<div class="lap-row"><span>Lap ${swLaps.length - i}</span><strong>${escapeHtml(l)}</strong></div>`)
+          .join("");
+      });
+      document.getElementById("swResetBtn").addEventListener("click", () => {
+        swRunning = false; swAccum = 0; swLaps = []; cancelAnimationFrame(swRaf);
+        document.getElementById("swStartPauseBtn").textContent = "Start";
+        document.getElementById("swHeaderDot").classList.remove("running");
+        document.getElementById("swLaps").innerHTML = "";
+        tickSw();
+      });
+
+      /* Tasks & Accountability */
+      function pendingTodayOrOverdue() {
+        const t = todayStr();
+        return state.tasks.filter(x => !x.completed && (x.date || t) <= t);
+      }
+
+      window.toggleTask = function (id) {
+        const task = state.tasks.find(x => x.id === id);
+        if (!task) return;
+        const pts = taskPts(task);
+        const t = todayStr();
+        if (!task.completed) {
+          task.completed = true;
+          task.doneOn = t;
+          state.todayPoints += pts;
+          state.availablePoints += pts;
+          state.lifetimePoints += pts;
+          state.totalClearedCount += 1;
+        } else {
+          task.completed = false;
+          if (task.doneOn === t) state.todayPoints = Math.max(0, state.todayPoints - pts);
+          state.availablePoints -= pts;
+          state.lifetimePoints = Math.max(0, state.lifetimePoints - pts);
+          state.totalClearedCount = Math.max(0, state.totalClearedCount - 1);
+        }
+        saveState();
+        renderAll();
+        if (alarmLocked) {
+          const pend = pendingTodayOrOverdue();
+          if (pend.length === 0) {
+            alarmLocked = false;
+            stopAlarmRingtone();
+            closeModal("alarmModal");
+            toast("Goals cleared! Alarm silenced.");
+          } else {
+            renderAlarmTasks();
+          }
+        }
+      };
+
+      window.promptDeleteTask = function (id) {
+        const task = state.tasks.find(x => x.id === id);
+        if (!task) return;
+        pendingDeleteId = id;
+        document.getElementById("deleteModalText").textContent = `Delete "${task.title}"?`;
+        openModal("deleteModal");
+      };
+
+      document.getElementById("confirmDeleteBtn").addEventListener("click", () => {
+        if (!pendingDeleteId) return;
+        state.tasks = state.tasks.filter(x => x.id !== pendingDeleteId);
+        pendingDeleteId = null;
+        saveState();
+        renderAll();
+        closeModal("deleteModal");
+        toast("Task deleted");
+      });
+
+      function renderAlarmTasks() {
+        const pend = pendingTodayOrOverdue();
+        document.getElementById("alarmTaskList").innerHTML = pend.map(x =>
+          `<div class="task-item"><button type="button" class="check-btn" onclick="toggleTask('${escapeHtml(x.id)}')">${x.completed ? "✓" : ""}</button><div class="task-title">${escapeHtml(x.title)}</div></div>`
+        ).join("");
+      }
+
+      function renderAll() {
+        const t = todayStr();
+        const todayTasks = state.tasks.filter(x => (x.date || t) <= t);
+        const done = todayTasks.filter(x => x.completed).length;
+        const pct = todayTasks.length ? Math.round((done / todayTasks.length) * 100) : 0;
+
+        document.getElementById("progressLabel").textContent = `${done} / ${todayTasks.length} today completed`;
+        document.getElementById("progressPct").textContent = `${pct}%`;
+        document.getElementById("progressFill").style.width = `${pct}%`;
+
+        document.getElementById("todayPointsVal").textContent = state.todayPoints;
+        document.getElementById("totalPointsVal").textContent = state.availablePoints;
+        const lv = Math.min(5, Math.floor(state.lifetimePoints / 250) + 1);
+        document.getElementById("levelNameVal").textContent = `Lv.${lv}`;
+        document.getElementById("levelTitleLabel").textContent = LEVEL_TITLES[lv - 1] || "Master";
+        document.getElementById("levelProgressText").textContent = lv >= 5
+          ? "Max Level Reached!"
+          : `${state.lifetimePoints % 250} / 250 pts to Level ${lv + 1}`;
+        document.getElementById("lifetimePointsText").textContent = `Lifetime: ${state.lifetimePoints} pts`;
+        document.getElementById("levelFill").style.width = `${lv >= 5 ? 100 : Math.min(100, (state.lifetimePoints % 250) / 2.5)}%`;
+
+        const ok = state.totalClearedCount || 0;
+        const bad = state.accountabilityLogs.length || 0;
+        const tot = ok + bad;
+        const okPct = tot ? Math.round((ok / tot) * 100) : 0;
+        document.getElementById("clearedCountVal").textContent = ok;
+        document.getElementById("failedCountVal").textContent = bad;
+        document.getElementById("piePctLabel").textContent = `${okPct}%`;
+        document.getElementById("pieClearedSlice").setAttribute("stroke-dasharray", `${okPct} ${100 - okPct}`);
+        const fSlice = document.getElementById("pieFailedSlice");
+        fSlice.setAttribute("stroke-dasharray", `${tot ? 100 - okPct : 0} ${tot ? okPct : 100}`);
+        fSlice.setAttribute("stroke-dashoffset", `-${okPct}`);
+
+        const box = document.getElementById("recentExplanationsBox");
+        box.innerHTML = bad
+          ? state.accountabilityLogs.slice(-2).reverse().map(l => `<div>"${escapeHtml(l.reason)}" <span style="font-size:0.7rem;">(${escapeHtml(l.date)})</span></div>`).join("")
+          : "No missed-goal explanations yet.";
+
+        const visible = todayTasks.filter(x => filterSec === "all" || x.section === filterSec);
+        document.getElementById("tasksContainer").innerHTML = visible.length
+          ? `<div class="task-list">${visible.map(x => {
+              const secKey = x.section === "study" ? `study-${x.subSection || "academic"}` : (x.section || "others");
+              return `<div class="task-item ${x.completed ? "completed" : ""}" data-sec="${secKey}">
+                <button type="button" class="check-btn" onclick="toggleTask('${escapeHtml(x.id)}')">${x.completed ? "✓" : ""}</button>
+                <div style="flex:1;min-width:0;">
+                  <div class="task-title">${escapeHtml(x.title)}</div>
+                  <div class="badges">
+                    <span class="badge badge-${escapeHtml(x.priority)}">${escapeHtml(x.priority.toUpperCase())}</span>
+                    <span class="badge badge-pts">+${taskPts(x)} pts</span>
+                    ${x.startTime ? `<span class="badge" style="background:#EEF2F7;color:#1E2952;">${escapeHtml(x.startTime)}${x.endTime ? "–" + escapeHtml(x.endTime) : ""}</span>` : ""}
+                  </div>
+                </div>
+                <button type="button" class="close-x" onclick="promptDeleteTask('${escapeHtml(x.id)}')" aria-label="Delete">✕</button>
+              </div>`;
+            }).join("")}</div>`
+          : `<div style="text-align:center;color:var(--muted);padding:18px;font-size:0.86rem;">No tasks here yet.</div>`;
+      }
+
+      function renderLogsModal() {
+        const availEl = document.getElementById("modalAvailablePointsVal");
+        if (availEl) availEl.textContent = `${state.availablePoints} pts`;
+
+        const redeemGrid = document.getElementById("redeemGrid");
+        if (redeemGrid) {
+          redeemGrid.innerHTML = REWARD_CODES.map(r => {
+            const canAfford = state.availablePoints >= r.cost;
+            return `<div class="redeem-card">
+              <div class="redeem-card-top">
+                <span class="redeem-name">${escapeHtml(r.label)}</span>
+                <span class="redeem-cost">${r.cost} pts</span>
+              </div>
+              <div class="redeem-desc">${escapeHtml(r.desc)} • Code: <strong>${escapeHtml(r.code)}</strong></div>
+              <button type="button" class="btn ${canAfford ? "btn-primary" : "btn-outline"} btn-sm" data-redeem="${escapeHtml(r.code)}">Redeem</button>
+            </div>`;
+          }).join("");
+        }
+
+        const redList = document.getElementById("redemptionLogsList");
+        if (redList) {
+          const logs = Array.isArray(state.redemptionLogs) ? state.redemptionLogs : [];
+          redList.innerHTML = logs.length
+            ? logs.slice().reverse().map(l => `<div class="lap-row"><span>${escapeHtml(l.label)} (<strong>${escapeHtml(l.code)}</strong>) • -${l.cost} pts</span><span>${escapeHtml(l.timestamp)}</span></div>`).join("")
+            : `<div style="color:var(--muted);font-size:0.8rem;">No codes redeemed yet.</div>`;
+        }
+
+        document.getElementById("logsModalList").innerHTML = state.accountabilityLogs.length
+          ? state.accountabilityLogs.slice().reverse().map(l => `<div class="lap-row"><span>${escapeHtml(l.reason)}</span><span>${escapeHtml(l.date)}</span></div>`).join("")
+          : `<div style="color:var(--muted);font-size:0.84rem;">No explanations logged yet.</div>`;
+      }
+
+      function redeemCode(rawCode) {
+        const err = document.getElementById("redeemErrorMsg");
+        const code = String(rawCode || "").trim().toUpperCase();
+        const reward = REWARD_CODES.find(r => r.code === code);
+        if (!reward) {
+          if (err) {
+            err.textContent = "Invalid code. Use COFFEE, TEA, GAME, or SLEEP.";
+            err.classList.add("visible");
+          }
+          toast("Invalid reward code");
+          return;
+        }
+        if (state.availablePoints < reward.cost) {
+          if (err) {
+            err.textContent = `Not enough points. Need ${reward.cost} pts for ${reward.code} (you have ${state.availablePoints} pts).`;
+            err.classList.add("visible");
+          }
+          toast("Not enough points");
+          return;
+        }
+        if (err) err.classList.remove("visible");
+        state.availablePoints -= reward.cost;
+        if (!Array.isArray(state.redemptionLogs)) state.redemptionLogs = [];
+        state.redemptionLogs.push({
+          code: reward.code,
+          label: reward.label,
+          cost: reward.cost,
+          timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
+        const inp = document.getElementById("redeemCodeInput");
+        if (inp) inp.value = "";
+        saveState();
+        renderAll();
+        renderLogsModal();
+        toast(`Redeemed ${reward.label} (-${reward.cost} pts)`);
+      }
+
+      /* Theme Grid */
+      document.getElementById("themeGrid").innerHTML = THEMES
+        .map(([k, lbl]) => `<button type="button" class="theme-btn" data-theme="${k}">${lbl}</button>`)
+        .join("");
+      document.getElementById("themeGrid").addEventListener("click", (e) => {
+        const b = e.target.closest("[data-theme]");
+        if (b) applyTheme(b.dataset.theme);
+      });
+
+      /* Form Pill Selectors */
+      document.querySelectorAll("#formSectionPills .pill").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll("#formSectionPills .pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        formSection = b.dataset.section;
+        document.getElementById("studySubBox").style.display = formSection === "study" ? "flex" : "none";
+      }));
+      document.querySelectorAll("#studySubBox .pill").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll("#studySubBox .pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        formSub = b.dataset.sub;
+      }));
+      document.querySelectorAll("#formPriorityPills .pill").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll("#formPriorityPills .pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        formPrio = b.dataset.priority;
+      }));
+      document.querySelectorAll("#sectionFilterTabs .pill").forEach(b => b.addEventListener("click", () => {
+        document.querySelectorAll("#sectionFilterTabs .pill").forEach(x => x.classList.remove("active"));
+        b.classList.add("active");
+        filterSec = b.dataset.filter;
+        renderAll();
+      }));
+
+      /* Add Task Form */
+      document.getElementById("formDateInput").value = todayStr();
+      document.getElementById("taskForm").addEventListener("submit", (e) => {
+        e.preventDefault();
+        const inp = document.getElementById("taskTitleInput");
+        const title = inp.value.trim();
+        if (!title) return;
+        state.tasks.push({
+          id: String(Date.now()) + Math.random().toString(16).slice(2, 6),
+          title,
+          section: formSection,
+          subSection: formSection === "study" ? formSub : null,
+          priority: formPrio,
+          date: document.getElementById("formDateInput").value || todayStr(),
+          startTime: document.getElementById("formStartTime").value,
+          endTime: document.getElementById("formEndTime").value,
+          completed: false
+        });
+        inp.value = "";
+        saveState();
+        renderAll();
+        toast("Task added");
+      });
+
+      /* Reminders & Goal Alarm Lock */
+      document.getElementById("openRemindersBtn").addEventListener("click", () => {
+        [0, 1, 2].forEach(i => { document.getElementById(`remTime${i}`).value = state.reminders[i] || "09:00"; });
+        openModal("remindersModal");
+      });
+      document.getElementById("saveRemindersBtn").addEventListener("click", () => {
+        state.reminders = [0, 1, 2].map(i => document.getElementById(`remTime${i}`).value || "09:00");
+        saveState();
+        closeModal("remindersModal");
+        toast("Reminders saved");
+      });
+      document.getElementById("testAlarmBtn").addEventListener("click", () => {
+        ensureAudioCtx();
+        closeModal("remindersModal");
+        if (!triggerAlarmLock()) toast("No pending goals to lock");
+      });
+      document.getElementById("submitExplanationBtn").addEventListener("click", () => {
+        const ta = document.getElementById("alarmExplanationInput");
+        const err = document.getElementById("alarmErrorMsg");
+        const txt = ta.value.trim();
+        if (txt.length < 15) {
+          err.textContent = "Write at least 15 characters.";
+          err.classList.add("visible");
+          return;
+        }
+        if (state.accountabilityLogs.some(l => l.reason.toLowerCase() === txt.toLowerCase())) {
+          err.textContent = "Explanation must be unique.";
+          err.classList.add("visible");
+          return;
+        }
+        err.classList.remove("visible");
+        state.accountabilityLogs.push({
+          reason: txt,
+          date: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
+        });
+        ta.value = "";
+        alarmLocked = false;
+        stopAlarmRingtone();
+        saveState();
+        closeModal("alarmModal");
+        renderAll();
+        toast("Alarm silenced");
+      });
+
+      /* Rewards & Backup triggers */
+      function openRewardsModal() {
+        const err = document.getElementById("redeemErrorMsg");
+        if (err) err.classList.remove("visible");
+        renderLogsModal();
+        openModal("rewardsModal");
+      }
+      document.getElementById("openRewardsBtn").addEventListener("click", (e) => {
+        e.stopPropagation();
+        openRewardsModal();
+      });
+      const pointsRankCard = document.getElementById("pointsRankCard");
+      pointsRankCard.addEventListener("click", openRewardsModal);
+      pointsRankCard.addEventListener("keydown", (e) => {
+        if (e.key === "Enter" || e.key === " ") {
+          e.preventDefault();
+          openRewardsModal();
+        }
+      });
+      document.getElementById("viewAllLogsBtn").addEventListener("click", openRewardsModal);
+
+      document.getElementById("redeemGrid").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-redeem]");
+        if (btn) redeemCode(btn.dataset.redeem);
+      });
+      document.getElementById("redeemCodeBtn").addEventListener("click", () => {
+        redeemCode(document.getElementById("redeemCodeInput").value);
+      });
+      document.getElementById("redeemCodeInput").addEventListener("keydown", (e) => {
+        if (e.key === "Enter") {
+          e.preventDefault();
+          redeemCode(e.target.value);
+        }
+      });
+
+      /* Clear Done & New Day */
+      document.getElementById("clearCompletedBtn").addEventListener("click", () => {
+        state.tasks = state.tasks.filter(x => !x.completed);
+        saveState();
+        renderAll();
+        toast("Cleared finished tasks");
+      });
+      document.getElementById("confirmResetBtn").addEventListener("click", () => {
+        const t = todayStr();
+        state.tasks = state.tasks.filter(x => !x.completed || (x.date || t) > t);
+        state.todayPoints = 0;
+        saveState();
+        renderAll();
+        closeModal("resetModal");
+        toast("New day started");
+      });
+
+      /* Safe Export / Import JSON */
+      document.getElementById("exportDataBtn").addEventListener("click", () => {
+        try {
+          const url = URL.createObjectURL(new Blob([JSON.stringify(state, null, 2)], { type: "application/json" }));
+          const a = document.createElement("a");
+          a.href = url;
+          a.download = `daily-focus-${todayStr()}.json`;
+          a.click();
+          setTimeout(() => URL.revokeObjectURL(url), 1000);
+          toast("Backup exported");
+        } catch {
+          toast("Export blocked in this view");
+        }
+      });
+      document.getElementById("importDataInput").addEventListener("change", async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        try {
+          const data = JSON.parse(await f.text());
+          if (!Array.isArray(data.tasks)) throw new Error("Invalid backup");
+          state = { ...defaultState(), ...data };
+          saveState();
+          applyTheme(state.theme, true);
+          renderAll();
+          renderLogsModal();
+          toast("Backup restored");
+        } catch {
+          toast("Invalid JSON file");
+        }
+        e.target.value = "";
+      });
+
+      /* Initialize */
+      initSnow();
+      applyTheme(state.theme, true);
+      updateClock();
+      setInterval(() => {
+        updateClock();
+        checkDailyReminders();
+      }, 1000);
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
+```
